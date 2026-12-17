@@ -22,7 +22,7 @@ jobs:
       TAG: ${{ github.ref_name }}
     strategy:
       matrix:
-        app: [h8sd, h8srd]
+        app: [h8sd, h8srd, k8srd]
 
     steps:
       - name: Checkout source

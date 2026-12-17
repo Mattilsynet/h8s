@@ -1,2 +1,3 @@
 go.platform.*
 *.wasm.hash
+dist/
