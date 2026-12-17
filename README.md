@@ -286,7 +286,14 @@ worker-shutdown barrier.
 `h8sd` can seal request bodies to an `nkeys` curve public key advertised in a
 responder's interest, and responders can seal replies back to `h8sd`. The
 standalone `pkg/msgcrypto` package implements the primitive; it has no NATS or
-HTTP dependencies.
+HTTP dependencies. It uses the post-quantum xkv2 format (X-Wing + ML-DSA-44);
+see `docs/crypto-subscribers.md` for the wire contract and migration notes.
+
+> [!IMPORTANT]
+> xkv2 (X-Wing + ML-DSA-44) is **not interoperable** with the legacy xkv1
+> (X25519/NaCl box) format. Both ends of a sealed exchange must use the same
+> algorithm, and existing xkv1 ciphertext cannot be decrypted after the switch.
+> Migrate the proxy and all responder replicas to xkv2 seeds together.
 
 If you are writing a subscriber outside `h8sservice`/`h8sreverse`, see
 [docs/crypto-subscribers.md](docs/crypto-subscribers.md) for the wire contract,

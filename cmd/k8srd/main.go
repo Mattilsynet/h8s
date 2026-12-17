@@ -20,7 +20,7 @@ import (
 var (
 	natsURLFlag        = flag.String("nats-url", os.Getenv("NATS_URL"), "NATS server URL")
 	kubeconfigFlag     = flag.String("kubeconfig", "", "absolute path to the kubeconfig file")
-	cryptoSeedFileFlag = flag.String("crypto-seed-file", os.Getenv("K8SRD_CRYPTO_SEED_FILE"), "Path to an nkeys curve seed (SX...). Required for crypto when running multiple replicas.")
+	cryptoSeedFileFlag = flag.String("crypto-seed-file", os.Getenv("K8SRD_CRYPTO_SEED_FILE"), "Path to an nkeys curve seed (SXPQW... for xkv2 X-Wing+ML-DSA-44, or legacy SX... for xkv1 X25519). Required for crypto when running multiple replicas.")
 )
 
 func main() {

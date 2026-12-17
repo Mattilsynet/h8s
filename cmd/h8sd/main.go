@@ -51,7 +51,7 @@ var (
 	tlsModeFlag          = flag.String("tls-mode", "off", `TLS mode: "off", "static" or "selfsigned"`)
 	tlsCertFlag          = flag.String("tls-cert", "", "Path to the TLS certificate file (PEM)")
 	tlsKeyFlag           = flag.String("tls-key", "", "Path to the TLS private-key file (PEM)")
-	cryptoSeedFileFlag   = flag.String("crypto-seed-file", "", "Path to an nkeys curve seed (SX...) for a stable proxy identity (optional; default is an ephemeral per-proxy key)")
+	cryptoSeedFileFlag   = flag.String("crypto-seed-file", "", "Path to an nkeys curve seed (SXPQW... for xkv2 X-Wing+ML-DSA-44, or legacy SX... for xkv1 X25519) for a stable proxy identity (optional; default is an ephemeral per-proxy key)")
 )
 
 func getEnv(key, fallback string) string {

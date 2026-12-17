@@ -55,7 +55,7 @@ const (
 	H8SConnectionCloseSubjectHeaderName = "X-H8s-Connection-Close-Subject"
 	// H8SFromHeaderName carries the sender's curve public key ("X...") on a
 	// sealed request or WebSocket session. Its presence means the body is
-	// sealed with nkeys' xkv1 format.
+	// sealed with nkeys' xkv2 format (X-Wing + ML-DSA-44).
 	H8SFromHeaderName = "X-H8s-From"
 )
 

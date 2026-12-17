@@ -37,7 +37,7 @@ var (
 	hostnameFlag       = flag.String("hostname", getEnv("H8SRD_HOSTNAME", ""), "Public hostname to listen for (required)")
 	backendURLFlag     = flag.String("backend-url", getEnv("H8SRD_BACKEND_URL", ""), "URL of the local backend service (e.g. http://localhost:8080)")
 	queueGroupFlag     = flag.String("queue-group", getEnv("H8SRD_QUEUE_GROUP", ""), "NATS Queue Group for load balancing")
-	cryptoSeedFileFlag = flag.String("crypto-seed-file", getEnv("H8SRD_CRYPTO_SEED_FILE", ""), "Path to an nkeys curve seed (SX...). Required for crypto with a queue group.")
+	cryptoSeedFileFlag = flag.String("crypto-seed-file", getEnv("H8SRD_CRYPTO_SEED_FILE", ""), "Path to an nkeys curve seed (SXPQW... for xkv2 X-Wing+ML-DSA-44, or legacy SX... for xkv1 X25519). Required for crypto with a queue group.")
 )
 
 func getEnv(key, fallback string) string {

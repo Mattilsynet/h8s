@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nats-io/nkeys"
 	"github.com/stretchr/testify/require"
 )
 
@@ -147,4 +148,64 @@ func TestNilKey(t *testing.T) {
 	require.Equal(t, errors.New("msgcrypto: key is not initialized").Error(), err.Error())
 	require.Empty(t, key.PublicKey())
 	key.Wipe()
+}
+
+func TestGenerateProducesXKV2(t *testing.T) {
+	sender, err := Generate()
+	require.NoError(t, err)
+	recipient, err := Generate()
+	require.NoError(t, err)
+	defer sender.Wipe()
+	defer recipient.Wipe()
+
+	sealed, err := sender.Seal([]byte("hello"), recipient.PublicKey())
+	require.NoError(t, err)
+	require.True(t, len(sealed) > len("xkv2"), "sealed payload must exceed the version prefix")
+	require.Equal(t, "xkv2", string(sealed[:len("xkv2")]), "Generate must produce xkv2 ciphertext")
+
+	opened, err := recipient.Open(sealed, sender.PublicKey())
+	require.NoError(t, err)
+	require.Equal(t, []byte("hello"), opened)
+}
+
+func TestXKV1SeedStillLoadsAndProducesXKV1(t *testing.T) {
+	// A legacy xkv1 (X25519) seed must still load and seal with the xkv1 wire
+	// format. Both sides of an exchange must share the same algorithm: an xkv1
+	// key can only seal to an xkv1 recipient, and xkv2 keys cannot open xkv1
+	// ciphertext.
+	legacySender, err := nkeys.CreateCurveKeys()
+	require.NoError(t, err)
+	defer legacySender.Wipe()
+	senderSeed, err := legacySender.Seed()
+	require.NoError(t, err)
+	defer zero(senderSeed)
+
+	legacyRecipient, err := nkeys.CreateCurveKeys()
+	require.NoError(t, err)
+	defer legacyRecipient.Wipe()
+	recipientSeed, err := legacyRecipient.Seed()
+	require.NoError(t, err)
+	defer zero(recipientSeed)
+
+	sender, err := FromSeed(senderSeed)
+	require.NoError(t, err)
+	defer sender.Wipe()
+	recipient, err := FromSeed(recipientSeed)
+	require.NoError(t, err)
+	defer recipient.Wipe()
+
+	sealed, err := sender.Seal([]byte("legacy"), recipient.PublicKey())
+	require.NoError(t, err)
+	require.Equal(t, "xkv1", string(sealed[:len("xkv1")]), "xkv1 seeds must keep the xkv1 wire format")
+
+	opened, err := recipient.Open(sealed, sender.PublicKey())
+	require.NoError(t, err)
+	require.Equal(t, []byte("legacy"), opened)
+
+	// An xkv2 recipient cannot open xkv1 ciphertext.
+	modern, err := Generate()
+	require.NoError(t, err)
+	defer modern.Wipe()
+	_, err = modern.Open(sealed, sender.PublicKey())
+	require.ErrorIs(t, err, ErrDecrypt)
 }

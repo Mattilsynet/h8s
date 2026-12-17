@@ -15,13 +15,27 @@ The encryption contract is deliberately simple:
 - If the request has no `X-H8s-From`, the request is plaintext. The response
   must then be plaintext too.
 
-The sealed body is the standard `nkeys` curve format:
+The sealed body is the standard `nkeys` post-quantum curve format (xkv2,
+X-Wing + ML-DSA-44):
 
 ```text
-"xkv1" || 24-byte random nonce || NaCl box ciphertext
+"xkv2" || HPKE encapsulated key || AES-256-GCM ciphertext || encrypted ML-DSA-44 sender signature
 ```
 
-There is no separate algorithm, salt, nonce, or key-ID field to manage.
+There is no separate algorithm, salt, nonce, or key-ID field to manage. The
+version prefix and the encapsulated key are generated fresh on every `Seal`.
+
+> [!IMPORTANT]
+> xkv2 is not interoperable with the legacy xkv1 (X25519/NaCl box) format.
+> Both ends of a sealed exchange must use the same algorithm: an xkv2 key can
+> only seal to and open from an xkv2 key, and an xkv1 key likewise. New keys
+> created by `msgcrypto.Generate` are xkv2; an existing xkv1 seed still loads
+> via `FromSeedFile` but produces xkv1 ciphertext. Migrate all replicas and the
+> proxy to xkv2 seeds together.
+>
+> xkv2 public keys are large (~4 KB base32). The `pub` interest field and the
+> `X-H8s-From` header carry the full public key, so interests are noticeably
+> larger than with xkv1.
 
 Only `pkg/msgcrypto` is required. The interest examples below use
 `pkg/interest` and `pkg/tracker` as convenience helpers; the same JSON can be
@@ -78,8 +92,8 @@ if err != nil {
 defer key.Wipe()
 ```
 
-The seed file contains the encoded `SX...` seed and must not be group- or
-world-readable:
+The seed file contains the encoded `SXPQW...` (xkv2) or legacy `SX...` (xkv1)
+seed and must not be group- or world-readable:
 
 ```bash
 chmod 0600 /run/secrets/h8s-curve.seed

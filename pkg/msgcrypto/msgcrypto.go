@@ -2,10 +2,11 @@
 // h8s services. It intentionally knows nothing about NATS subjects, HTTP
 // headers, or proxy policy.
 //
-// The wire format is NATS nkeys' curve format: "xkv1" || 24-byte random nonce
-// || NaCl box ciphertext. nkeys.Seal generates a fresh nonce for every call
-// and nkeys.Open validates the version, nonce, sender public key, and
-// Poly1305 tag.
+// The wire format is NATS nkeys' post-quantum curve format: "xkv2" || HPKE
+// encapsulated key || AES-256-GCM ciphertext || encrypted ML-DSA-44 sender
+// signature (X-Wing: ML-KEM-768 + X25519, HKDF-SHA256). nkeys.Seal generates a
+// fresh encapsulated key for every call and nkeys.Open validates the version,
+// sender public key, and GCM tag.
 package msgcrypto
 
 import (
@@ -35,17 +36,22 @@ type Key struct {
 	publicKey string
 }
 
-// Generate creates a new ephemeral curve keypair.
+// Generate creates a new ephemeral post-quantum curve keypair (xkv2:
+// X-Wing + ML-DSA-44). It is the default algorithm for new keys; existing
+// xkv1 (X25519) seeds still load via FromSeed/FromSeedFile but produce xkv1
+// ciphertext, which is not interoperable with xkv2.
 func Generate() (*Key, error) {
-	kp, err := nkeys.CreateCurveKeys()
+	kp, err := nkeys.CreatePairWithAlg(nkeys.PrefixByteCurve, nkeys.AlgXWingMLDSA44)
 	if err != nil {
 		return nil, fmt.Errorf("msgcrypto: generate curve key: %w", err)
 	}
 	return newKey(kp)
 }
 
-// FromSeed creates a keypair from an encoded curve seed (the "SX..." form
-// returned by nkeys.KeyPair.Seed).
+// FromSeed creates a keypair from an encoded curve seed. Both the xkv2
+// "SXPQW..." form (X-Wing + ML-DSA-44, produced by Generate) and the legacy
+// xkv1 "SX..." form (X25519) are accepted; the resulting key seals and opens
+// with its own algorithm's wire format.
 func FromSeed(seed []byte) (*Key, error) {
 	kp, err := nkeys.FromCurveSeed(seed)
 	if err != nil {
@@ -99,7 +105,8 @@ func newKey(kp nkeys.KeyPair) (*Key, error) {
 	return &Key{kp: kp, publicKey: publicKey}, nil
 }
 
-// PublicKey returns the encoded curve public key (the "X..." form).
+// PublicKey returns the encoded curve public key (the "X..." form). For xkv2
+// keys this is the full X-Wing + ML-DSA-44 public key (~4 KB base32).
 func (k *Key) PublicKey() string {
 	if k == nil {
 		return ""
